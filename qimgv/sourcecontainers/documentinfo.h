@@ -6,6 +6,7 @@
 #include <QMimeDatabase>
 #include <QDebug>
 #include <QFileInfo>
+#include <QFile>
 #include <QDateTime>
 #include <cmath>
 #include <cstring>

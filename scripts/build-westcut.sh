@@ -67,7 +67,7 @@ cmake -S "$SRC_DIR" -B "$BUILD_DIR" -G Ninja \
     -DOPENCV_SUPPORT=OFF \
     -DVIDEO_SUPPORT=ON \
     -DMPV_DIR="$MPV_DIR"
-ninja -C "$BUILD_DIR"
+ninja -k 0 -C "$BUILD_DIR"   # -k 0: report all compile errors, not just the first
 
 # ------------------------------------------------------------------------------
 echo "== PACKAGING $BUILD_NAME"

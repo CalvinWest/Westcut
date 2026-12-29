@@ -191,9 +191,17 @@ void DocumentInfo::loadExifTags() {
     exifTags.clear();
 #ifdef USE_EXIV2
     try {
+        // Read through a memory-mapped QFile: exiv2 0.28 dropped wide-string paths,
+        // and its std::string paths can't represent every Windows filename.
+        QFile file(fileInfo.filePath());
+        if(!file.open(QIODevice::ReadOnly) || file.size() <= 0)
+            return;
+        const uchar *data = file.map(0, file.size());
+        if(!data)
+            return;
         std::unique_ptr<Exiv2::Image> image;
 
-        image = Exiv2::ImageFactory::open(toStdString(fileInfo.filePath()));
+        image = Exiv2::ImageFactory::open(data, static_cast<size_t>(file.size()));
 
         assert(image.get() != 0);
         image->readMetadata();
