@@ -1,5 +1,11 @@
 name: Build Westcut (Windows)
-on: [workflow_dispatch]
+on:
+  workflow_dispatch:        # "Run workflow" button
+  push:                     # and automatically on every push to master...
+    branches: [master]
+    paths-ignore:           # ...except documentation-only changes
+      - '**.md'
+      - 'LICENSE'
 
 jobs:
   build:
