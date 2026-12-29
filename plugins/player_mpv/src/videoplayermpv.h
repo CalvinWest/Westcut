@@ -24,6 +24,7 @@ public:
 
 public slots:
     void seekExact(double seconds);
+    void seekFast(double seconds);
     void seek(int pos);
     void seekRelative(int pos);
     void pauseResume();

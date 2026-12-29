@@ -52,6 +52,7 @@ private:
     double srcDuration = 0, expectedDuration = 0;
     qint64 srcVideoBitrate = 0;
     bool cancelled = false;
+    bool hwDecode = true;      // GPU decoding; dropped if an attempt fails
     QByteArray progressBuffer;
 
     void startProbe();

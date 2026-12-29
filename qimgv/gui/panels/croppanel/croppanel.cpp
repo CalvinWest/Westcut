@@ -128,8 +128,18 @@ void CropPanel::setupTrimUi() {
     ui->verticalLayout_2->insertWidget(idx + 1, trimBox);
     trimBox->hide();
 
+    // while dragging: cheap keyframe seeks, and show the time under the cursor;
+    // on release: exact seek to the chosen frame
     connect(trimSlider, &QSlider::sliderMoved, this, [this](int ms) {
-        emit videoSeekRequested(ms / 1000.0);
+        videoPos = ms / 1000.0;
+        positionLabel->setText(formatTime(videoPos) + " / " + formatTime(videoDuration));
+        emit videoSeekRequested(videoPos, false);
+    });
+    connect(trimSlider, &QSlider::sliderReleased, this, [this]() {
+        videoPos = trimSlider->value() / 1000.0;
+        seekTarget = videoPos;
+        seekTimer.start();
+        emit videoSeekRequested(videoPos, true);
     });
     connect(prevBtn, &QPushButton::clicked, this, [this]() { emit videoFrameStepRequested(false); });
     connect(nextBtn, &QPushButton::clicked, this, [this]() { emit videoFrameStepRequested(true); });
@@ -196,12 +206,17 @@ void CropPanel::setVideoPosition(double seconds, double duration) {
     if(!videoMode)
         return;
     bool durationChanged = !qFuzzyCompare(duration + 1, videoDuration + 1);
-    videoPos = seconds;
     videoDuration = duration;
     if(durationChanged)
         trimSlider->setRange(0, qMax(0, static_cast<int>(duration * 1000)));
-    if(!trimSlider->isSliderDown())
-        trimSlider->setValue(static_cast<int>(seconds * 1000));
+    // While scrubbing, and briefly after a seek, the player still reports the
+    // old position; don't let that drag the slider back.
+    bool seeking = trimSlider->isSliderDown() ||
+                   (seekTimer.isValid() && seekTimer.elapsed() < 600 && qAbs(seconds - seekTarget) > 0.1);
+    if(seeking)
+        return;
+    videoPos = seconds;
+    trimSlider->setValue(static_cast<int>(seconds * 1000));
     positionLabel->setText(formatTime(seconds) + " / " + formatTime(duration));
 }
 

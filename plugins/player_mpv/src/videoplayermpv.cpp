@@ -158,3 +158,7 @@ double VideoPlayerMpv::durationSeconds() {
 void VideoPlayerMpv::seekExact(double seconds) {
     m_mpv->command(QVariantList() << "seek" << seconds << "absolute+exact");
 }
+
+void VideoPlayerMpv::seekFast(double seconds) {
+    m_mpv->command(QVariantList() << "seek" << seconds << "absolute+keyframes");
+}

@@ -28,6 +28,7 @@ public:
     double videoPositionSeconds();
     double videoDurationSeconds();
     void seekVideoExact(double seconds);
+    void seekVideo(double seconds, bool exact);
     void setVideoPaused(bool mode);
     void stopVideo();
 

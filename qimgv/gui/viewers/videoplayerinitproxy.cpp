@@ -254,3 +254,9 @@ void VideoPlayerInitProxy::seekExact(double seconds) {
         return;
     player->seekExact(seconds);
 }
+
+void VideoPlayerInitProxy::seekFast(double seconds) {
+    if(!player)
+        return;
+    player->seekFast(seconds);
+}

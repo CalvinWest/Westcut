@@ -47,6 +47,7 @@ void VideoExporter::start(const VideoExportRequest &request) {
         return;
     req = request;
     cancelled = false;
+    hwDecode = true;
     encoders.clear();
     currentEncoder.clear();
     lastErrorLines.clear();
@@ -179,6 +180,11 @@ QStringList VideoExporter::buildEncodeArgs(const QString &encoder) const {
     QStringList args;
     args << "-hide_banner" << "-nostdin" << "-y" << "-loglevel" << "error"
          << "-progress" << "pipe:1" << "-nostats";
+    // Decode on the GPU when possible (4K HEVC decoding is the slow part on the
+    // CPU). Frames are copied back to memory, so crop/rotation work as usual;
+    // ffmpeg falls back to software decoding if there's no suitable decoder.
+    if(hwDecode)
+        args << "-hwaccel" << "auto";
     if(req.start > 0)
         args << "-ss" << num(req.start);
     args << "-i" << req.sourcePath;
@@ -267,9 +273,14 @@ void VideoExporter::onEncodeFinished(int exitCode, QProcess::ExitStatus status) 
         return;
     }
     if(status != QProcess::NormalExit || exitCode != 0) {
-        qDebug() << "[westcut]" << currentEncoder << "failed:" << lastErrorLines;
+        qDebug() << "[westcut]" << currentEncoder << (hwDecode ? "(gpu decode)" : "") << "failed:" << lastErrorLines;
         QFile::remove(tmpPath);
-        startEncode(); // try the next encoder (e.g. CPU when NVENC is unavailable)
+        if(hwDecode) {
+            // retry the same encoder with software decoding first
+            hwDecode = false;
+            encoders.prepend(currentEncoder);
+        }
+        startEncode(); // next attempt (e.g. CPU encoder when NVENC is unavailable)
         return;
     }
     QString outPath, error;

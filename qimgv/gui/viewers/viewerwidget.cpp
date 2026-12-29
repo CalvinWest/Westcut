@@ -127,6 +127,12 @@ double ViewerWidget::videoDurationSeconds() {
     return isShowingVideo() ? videoPlayer->durationSeconds() : 0;
 }
 
+void ViewerWidget::seekVideo(double seconds, bool exact) {
+    if(!isShowingVideo())
+        return;
+    exact ? videoPlayer->seekExact(seconds) : videoPlayer->seekFast(seconds);
+}
+
 void ViewerWidget::seekVideoExact(double seconds) {
     if(isShowingVideo())
         videoPlayer->seekExact(seconds);

@@ -36,6 +36,7 @@ public:
     double positionSeconds();
     double durationSeconds();
     void seekExact(double seconds);
+    void seekFast(double seconds);
     std::shared_ptr<VideoPlayer> getPlayer();
     bool isInitialized();
 

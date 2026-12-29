@@ -14,6 +14,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 #include <functional>
+#include <QElapsedTimer>
 #include <QLabel>
 #include <QPushButton>
 #include <QGroupBox>
@@ -51,7 +52,7 @@ public slots:
     void show();
 
 signals:
-    void videoSeekRequested(double seconds);
+    void videoSeekRequested(double seconds, bool exact);
     void videoPlayPauseRequested();
     void videoFrameStepRequested(bool forward);
     // crop is null for "no crop"; start/end are -1 when not set
@@ -91,6 +92,8 @@ private:
     void requestVideoExport(bool replace);
     double videoPos = 0, videoDuration = 0;
     double mTrimStart = -1, mTrimEnd = -1;
+    double seekTarget = 0;
+    QElapsedTimer seekTimer;
     void setupTrimUi();
     void updateTrimUi();
     static QString formatTime(double seconds);

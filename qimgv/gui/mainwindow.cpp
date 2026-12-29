@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include <QOpenGLWidget>
 
 // TODO: nuke this and rewrite
 
@@ -16,6 +17,7 @@ MW::MW(QWidget *parent)
       cropPanel(nullptr),
       cropOverlay(nullptr)
 {
+
     setAttribute(Qt::WA_TranslucentBackground, true);
     layout.setContentsMargins(0,0,0,0);
     layout.setSpacing(0);
@@ -47,6 +49,19 @@ MW::MW(QWidget *parent)
     currentDisplay = settings->lastDisplay();
     maximized = settings->maximizedWindow();
     restoreWindowGeometry();
+#if defined(USE_MPV) && QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    // Westcut: the video player is an OpenGL widget created on first use. In
+    // Qt 6, adding the first OpenGL widget to an already visible window makes
+    // Qt recreate that window (a visible close/reopen blink). An idle, hidden
+    // OpenGL widget added before the window exists avoids that; mpv itself
+    // still loads lazily.
+    if(!qEnvironmentVariableIsSet("WESTCUT_NO_GL_WARMUP")) {
+        auto glWarmup = new QOpenGLWidget(this);
+        glWarmup->setAttribute(Qt::WA_TransparentForMouseEvents);
+        glWarmup->setGeometry(0, 0, 1, 1);
+        glWarmup->lower();
+    }
+#endif
 }
 
 /*                                                             |--[ImageViewer]
@@ -115,7 +130,7 @@ void MW::setupCropPanel() {
     cropOverlay = new CropOverlay(viewerWidget.get());
     cropPanel = new CropPanel(cropOverlay, this);
     connect(viewerWidget.get(), &ViewerWidget::videoSizeChanged, this, &MW::updateCropPanelData);
-    connect(cropPanel, &CropPanel::videoSeekRequested, viewerWidget.get(), &ViewerWidget::seekVideoExact);
+    connect(cropPanel, &CropPanel::videoSeekRequested, viewerWidget.get(), &ViewerWidget::seekVideo);
     connect(cropPanel, &CropPanel::videoPlayPauseRequested, viewerWidget.get(), &ViewerWidget::pauseResumePlayback);
     connect(cropPanel, &CropPanel::videoFrameStepRequested, this, [this](bool forward) {
         forward ? viewerWidget->frameStep() : viewerWidget->frameStepBack();

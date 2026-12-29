@@ -28,6 +28,7 @@ public:
     virtual double positionSeconds() = 0;
     virtual double durationSeconds() = 0;
     virtual void seekExact(double seconds) = 0;
+    virtual void seekFast(double seconds) = 0; // nearest keyframe, for scrubbing
 
 signals:
     void durationChanged(int value);
