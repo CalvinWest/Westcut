@@ -54,11 +54,36 @@ rm opencv-minimal-4.5.5-x64.7z
 
 # ------------------------------------------------------------------------------
 echo "GETTING MPV"
-mkdir $MPV_DIR
+# Westcut: use a current mpv from shinchiro/mpv-winbuild-cmake instead of the 2023 build
+# from qimgv-deps-bin, which renders rotated videos (e.g. vertical phone clips) smeared.
+# Set MPV_RELEASE to a release tag (e.g. 20261210) to pin a specific build.
+MPV_RELEASE=${MPV_RELEASE:-latest}
+if [[ "$MPV_RELEASE" == "latest" ]]; then
+  MPV_API=https://api.github.com/repos/shinchiro/mpv-winbuild-cmake/releases/latest
+else
+  MPV_API=https://api.github.com/repos/shinchiro/mpv-winbuild-cmake/releases/tags/$MPV_RELEASE
+fi
+MPV_URLS=$(wget -qO- "$MPV_API" | grep -o '"browser_download_url": *"[^"]*"' | sed 's/.*"\(https[^"]*\)"/\1/')
+MPV_DEV_URL=$(echo "$MPV_URLS" | grep '/mpv-dev-x86_64-[0-9]' | head -1)
+MPV_EXE_URL=$(echo "$MPV_URLS" | grep '/mpv-x86_64-[0-9]' | head -1)
+if [[ -z "$MPV_DEV_URL" || -z "$MPV_EXE_URL" ]]; then
+  echo "ERROR: could not find mpv downloads for release '$MPV_RELEASE'"
+  exit 1
+fi
+echo "mpv dev package: $MPV_DEV_URL"
+echo "mpv player:      $MPV_EXE_URL"
+mkdir -p $MPV_DIR/include $MPV_DIR/lib/x86_64 $MPV_DIR/bin/x86_64 $MPV_DIR/_tmp
+cd $MPV_DIR/_tmp
+wget --progress=dot:mega -O mpv-dev.7z "$MPV_DEV_URL" || exit 1
+wget --progress=dot:mega -O mpv.7z "$MPV_EXE_URL" || exit 1
+7z x mpv-dev.7z -odev -y || exit 1
+7z x mpv.7z -oplayer -y || exit 1
+# arrange into the layout plugins/player_mpv/CMakeLists.txt expects
+cp -r dev/include/mpv $MPV_DIR/include/
+cp dev/libmpv.dll.a $MPV_DIR/lib/x86_64/
+cp dev/libmpv-2.dll player/mpv.exe $MPV_DIR/bin/x86_64/
 cd $MPV_DIR
-wget --progress=dot:mega -O mpv-x64.7z https://github.com/easymodo/qimgv-deps-bin/releases/download/x64/mpv-x86_64-20230402-git-0f13c38.7z
-7z x mpv-x64.7z -y
-rm mpv-x64.7z
+rm -rf $MPV_DIR/_tmp
 
 # ------------------------------------------------------------------------------
 # We are using prebuilt opencv but feel free to compile instead

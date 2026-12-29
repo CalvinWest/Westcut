@@ -1,3 +1,14 @@
+# Westcut
+
+**Westcut is a personal fork of [qimgv](https://github.com/easymodo/qimgv) by easymodo.** All credit for the viewer goes to the original project. Westcut is distributed under the same license (GPL-3.0).
+
+Changes in this fork:
+- Windows builds bundle a current mpv, fixing smeared playback of rotated (vertical) phone videos.
+
+Original README follows.
+
+---
+
 ## :exclamation: Updates may be slow due to war in Ukraine :sunflower: :sunflower: :sunflower:
 
 qimgv | Current version: 1.0.2
