@@ -105,7 +105,7 @@ cp "$FF_DIR/ffmpeg.exe" "$FF_DIR/ffprobe.exe" "$PACKAGE_DIR/"
 
 # Qt plugins (placed next to the exe, where Qt looks by default)
 QT_PLUGINS=$PREFIX/share/qt6/plugins
-for d in platforms imageformats iconengines styles printsupport; do
+for d in platforms imageformats iconengines styles printsupport tls networkinformation; do   # tls: https for the updater
     if [[ -d "$QT_PLUGINS/$d" ]]; then
         mkdir -p "$PACKAGE_DIR/$d"
         cp "$QT_PLUGINS/$d"/*.dll "$PACKAGE_DIR/$d/" 2>/dev/null || true
@@ -134,5 +134,6 @@ cp "$SRC_DIR/LICENSE" "$PACKAGE_DIR/LICENSE.txt"
 echo "== PACKAGE CONTENTS"
 ls -la "$PACKAGE_DIR" "$PACKAGE_DIR/plugins" "$PACKAGE_DIR/imageformats" || true
 test -f "$PACKAGE_DIR/westcut.exe" && test -f "$PACKAGE_DIR/plugins/player_mpv.dll" && test -f "$PACKAGE_DIR/platforms/qwindows.dll" \
-    && test -f "$PACKAGE_DIR/ffmpeg.exe" && test -f "$PACKAGE_DIR/ffprobe.exe"
+    && test -f "$PACKAGE_DIR/ffmpeg.exe" && test -f "$PACKAGE_DIR/ffprobe.exe" \
+    && ls "$PACKAGE_DIR"/tls/*.dll > /dev/null
 echo "== DONE: $PACKAGE_DIR"

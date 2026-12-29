@@ -38,6 +38,10 @@ std::shared_ptr<VideoPlayer> VideoPlayerInitProxy::getPlayer() {
     return player;
 }
 
+bool VideoPlayerInitProxy::preload() {
+    return initPlayer();
+}
+
 bool VideoPlayerInitProxy::isInitialized() {
     return (player != nullptr);
 }

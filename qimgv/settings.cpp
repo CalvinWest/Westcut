@@ -538,6 +538,22 @@ void Settings::setPanelPreviewsSize(int size) {
     settings->settingsConf->setValue("panelPreviewsSize", size);
 }
 //------------------------------------------------------------------------------
+bool Settings::westcutAutoUpdate() {
+    return settings->settingsConf->value("westcutAutoUpdate", true).toBool();
+}
+
+void Settings::setWestcutAutoUpdate(bool mode) {
+    settings->settingsConf->setValue("westcutAutoUpdate", mode);
+}
+
+QDateTime Settings::westcutLastUpdateCheck() {
+    return settings->stateConf->value("westcutLastUpdateCheck").toDateTime();
+}
+
+void Settings::setWestcutLastUpdateCheck(QDateTime time) {
+    settings->stateConf->setValue("westcutLastUpdateCheck", time);
+}
+
 bool Settings::usePreloader() {
     return settings->settingsConf->value("usePreloader", true).toBool();
 }

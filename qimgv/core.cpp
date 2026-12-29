@@ -49,6 +49,12 @@ void Core::readSettings() {
 void Core::showGui() {
     if(mw && !mw->isVisible())
         mw->showDefault();
+    // Westcut: look for updates once the window is up (at most once a day)
+    if(!updater) {
+        updater = new Updater(mw, this);
+        Updater::setCurrentFileProvider([this]() { return state.currentFilePath; });
+        QTimer::singleShot(4000, updater, &Updater::checkInBackground);
+    }
     // TODO: this is unreliable.
     // how to make it wait until a window is shown?
     qApp->processEvents();

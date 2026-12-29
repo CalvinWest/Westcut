@@ -31,6 +31,7 @@ public:
     void seekVideo(double seconds, bool exact);
     void setVideoPaused(bool mode);
     void stopVideo();
+    void preloadVideoPlayer();
 
     void setInteractionEnabled(bool mode);
     bool interactionEnabled();

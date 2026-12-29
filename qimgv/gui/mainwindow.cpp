@@ -18,7 +18,9 @@ MW::MW(QWidget *parent)
       cropOverlay(nullptr)
 {
 
-    setAttribute(Qt::WA_TranslucentBackground, true);
+    // WESTCUT_OPAQUE=1: test switch for the first-video window blink on Windows
+    if(!qEnvironmentVariableIsSet("WESTCUT_OPAQUE"))
+        setAttribute(Qt::WA_TranslucentBackground, true);
     layout.setContentsMargins(0,0,0,0);
     layout.setSpacing(0);
 
@@ -49,17 +51,23 @@ MW::MW(QWidget *parent)
     currentDisplay = settings->lastDisplay();
     maximized = settings->maximizedWindow();
     restoreWindowGeometry();
-#if defined(USE_MPV) && QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-    // Westcut: the video player is an OpenGL widget created on first use. In
-    // Qt 6, adding the first OpenGL widget to an already visible window makes
-    // Qt recreate that window (a visible close/reopen blink). An idle, hidden
-    // OpenGL widget added before the window exists avoids that; mpv itself
-    // still loads lazily.
-    if(!qEnvironmentVariableIsSet("WESTCUT_NO_GL_WARMUP")) {
-        auto glWarmup = new QOpenGLWidget(this);
-        glWarmup->setAttribute(Qt::WA_TransparentForMouseEvents);
-        glWarmup->setGeometry(0, 0, 1, 1);
-        glWarmup->lower();
+#ifdef USE_MPV
+    // Westcut: the first video used to make the main window close and reopen
+    // (Qt 6 rebuilds the window when its first OpenGL widget - the video
+    // player - arrives). Prepare for it before the window is first shown.
+    // WESTCUT_VIDEO_INIT selects the strategy while we find what works best
+    // on Windows: "warmup" (default): a 1x1 idle OpenGL widget; "preload":
+    // create the video player itself now; "lazy": original behaviour.
+    {
+        QString mode = qEnvironmentVariable("WESTCUT_VIDEO_INIT", "warmup");
+        if(mode == "preload") {
+            viewerWidget->preloadVideoPlayer();
+        } else if(mode != "lazy") {
+            auto glWarmup = new QOpenGLWidget(this);
+            glWarmup->setAttribute(Qt::WA_TransparentForMouseEvents);
+            glWarmup->setGeometry(0, 0, 1, 1);
+            glWarmup->lower();
+        }
     }
 #endif
 }

@@ -138,6 +138,10 @@ void ViewerWidget::seekVideoExact(double seconds) {
         videoPlayer->seekExact(seconds);
 }
 
+void ViewerWidget::preloadVideoPlayer() {
+    videoPlayer->preload();
+}
+
 void ViewerWidget::stopVideo() {
     if(isShowingVideo())
         videoPlayer->stop();

@@ -109,6 +109,10 @@ public:
     int panelPreviewsSize();
     void setPanelPreviewsSize(int size);
     bool usePreloader();
+    bool westcutAutoUpdate();
+    void setWestcutAutoUpdate(bool mode);
+    QDateTime westcutLastUpdateCheck();
+    void setWestcutLastUpdateCheck(QDateTime time);
     void setUsePreloader(bool mode);
     bool fullscreenMode();
     void setFullscreenMode(bool mode);

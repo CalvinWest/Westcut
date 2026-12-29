@@ -17,6 +17,7 @@
 #include "utils/randomizer.h"
 #include "gui/dialogs/printdialog.h"
 #include "components/videoexporter/videoexporter.h"
+#include "components/updater/updater.h"
 
 #ifdef __GLIBC__
 #include <malloc.h>
@@ -84,6 +85,7 @@ private:
     void guiSetImage(std::shared_ptr<Image> img);
     QTimer slideshowTimer;
     VideoExporter *videoExporter = nullptr;
+    Updater *updater = nullptr;
     bool replaceConfirmed = false;
     void selectFileWhenListed(QString path, int attemptsLeft);
 

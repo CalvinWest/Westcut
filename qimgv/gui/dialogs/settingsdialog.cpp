@@ -1,4 +1,7 @@
 #include "settingsdialog.h"
+#include "components/updater/updater.h"
+#include <QCheckBox>
+#include <QHBoxLayout>
 #include "ui_settingsdialog.h"
 
 SettingsDialog::SettingsDialog(QWidget *parent) :
@@ -27,6 +30,26 @@ SettingsDialog::SettingsDialog(QWidget *parent) :
         "extra image formats by <a href='https://invent.kde.org/frameworks/kimageformats'>KImageFormats</a>.</p>"
         "<p>Licensed under the <a href='https://www.gnu.org/licenses/gpl-3.0.en.html'>GNU GPL version 3</a>.</p>")
         .arg(QApplication::applicationVersion()));
+    {
+        auto updatesRow = new QHBoxLayout();
+        auto autoUpdate = new QCheckBox(tr("Check for updates automatically"), this);
+        auto checkNowBtn = new QPushButton(tr("Check for updates now"), this);
+        autoUpdate->setChecked(settings->westcutAutoUpdate());
+        autoUpdate->setEnabled(Updater::isSupported());
+        connect(autoUpdate, &QCheckBox::toggled, this, [](bool on) { settings->setWestcutAutoUpdate(on); });
+        connect(checkNowBtn, &QPushButton::clicked, this, [this]() {
+            auto u = new Updater(this, this);
+            u->checkNow();
+        });
+        updatesRow->addWidget(autoUpdate);
+        updatesRow->addStretch(1);
+        updatesRow->addWidget(checkNowBtn);
+        auto parentLayout = qobject_cast<QBoxLayout*>(ui->aboutAppTextBrowser->parentWidget()->layout());
+        if(parentLayout) {
+            int idx = parentLayout->indexOf(ui->aboutAppTextBrowser);
+            parentLayout->insertLayout(idx + 1, updatesRow);
+        }
+    }
     ui->qtIconLabel->setPixmap(QIcon(":/res/icons/common/logo/3rdparty/qt22.png").pixmap(22,16));
 
     // fake combobox that acts as a menu button

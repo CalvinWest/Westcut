@@ -39,6 +39,7 @@ public:
     void seekFast(double seconds);
     std::shared_ptr<VideoPlayer> getPlayer();
     bool isInitialized();
+    bool preload(); // Westcut: create the player now instead of on first video
 
     void installEventFilter(QObject *filterObj);
     void removeEventFilter(QObject *filterObj);
