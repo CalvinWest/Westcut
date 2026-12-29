@@ -4,6 +4,7 @@
 
 Changes in this fork:
 - Windows builds bundle a current mpv, fixing smeared playback of rotated (vertical) phone videos.
+- Windows builds use Qt6 and MSYS2 UCRT64 (`scripts/build-westcut.sh`, run by the "Build Westcut (Windows)" workflow).
 
 Original README follows.
 
