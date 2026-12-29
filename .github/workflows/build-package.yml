@@ -21,16 +21,31 @@ jobs:
         run: |
           export BUILD_NAME="westcut-x64_$(date +%Y%m%d)-$(git rev-parse --short HEAD)"
           echo "build_name=${BUILD_NAME}" >> $GITHUB_OUTPUT
+          echo "BUILD_NAME=${BUILD_NAME}" >> $GITHUB_ENV
           ./scripts/build-westcut.sh
-          7z a "${BUILD_NAME}.7z" "./${BUILD_NAME}"
-          7z a -tzip "${BUILD_NAME}.zip" "./${BUILD_NAME}"   # for the updater (Windows can unzip natively)
+
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $version = $env:BUILD_NAME -replace '^westcut-x64_', ''
+          & $iscc "/DAppVersion=$version" "/DSourceDir=..\$env:BUILD_NAME" installer\westcut.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Portable archive
+        shell: pwsh
+        run: |
+          Set-Content "$env:BUILD_NAME\portable.txt" "Portable mode: settings, cache and thumbnails are kept in this folder. Delete this file to use %APPDATA%\Westcut instead."
+          7z a "$env:BUILD_NAME-portable.7z" ".\$env:BUILD_NAME"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - uses: actions/upload-artifact@v4
         with:
           name: westcut-build
           path: |
-            ${{ steps.build.outputs.build_name }}.7z
-            ${{ steps.build.outputs.build_name }}.zip
+            Westcut-Setup-*.exe
+            ${{ steps.build.outputs.build_name }}-portable.7z
 
     outputs:
       build_name: ${{ steps.build.outputs.build_name }}
@@ -48,8 +63,12 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            ${{ needs.build.outputs.build_name }}.7z
-            ${{ needs.build.outputs.build_name }}.zip
+            Westcut-Setup-*.exe
+            ${{ needs.build.outputs.build_name }}-portable.7z
           tag_name: ${{ needs.build.outputs.build_name }}
-          name: ${{ needs.build.outputs.build_name }}
-          body: "Automated Windows build of Westcut. Install or update with \"Update Westcut.cmd\" (included), or extract and run qimgv.exe."
+          name: Westcut ${{ needs.build.outputs.build_name }}
+          body: |
+            **Install or update:** download `Westcut-Setup-….exe` and run it. Your settings are kept.
+            Windows may show "Windows protected your PC" (the installer isn't code-signed): click **More info → Run anyway**.
+
+            **Portable:** `…-portable.7z` runs from any folder and keeps its settings next to `westcut.exe`.

@@ -79,10 +79,14 @@ int main(int argc, char *argv[]) {
     a.setStyle(new ProxyStyle);
 #endif
 
-    QCoreApplication::setOrganizationName("qimgv");
-    QCoreApplication::setOrganizationDomain("github.com/easymodo/qimgv");
-    QCoreApplication::setApplicationName("qimgv");
+    QCoreApplication::setOrganizationName("Westcut");
+    QCoreApplication::setOrganizationDomain("github.com/CalvinWest/Westcut");
+    QCoreApplication::setApplicationName("Westcut");
+#ifdef WESTCUT_VERSION
+    QCoreApplication::setApplicationVersion(WESTCUT_VERSION);
+#else
     QCoreApplication::setApplicationVersion(appVersion.toString());
+#endif
     QApplication::setEffectEnabled(Qt::UI_AnimateCombo, false);
     QGuiApplication::setDesktopFileName(QCoreApplication::applicationName() + ".desktop");
 
@@ -117,7 +121,7 @@ int main(int argc, char *argv[]) {
 
 // parse args ------------------------------------------------------------------
     QCommandLineParser parser;
-    QString appDescription = qApp->applicationName() + " - Fast and configurable image viewer.";
+    QString appDescription = qApp->applicationName() + " - Image viewer with video crop & trim. Based on qimgv by easymodo.";
     appDescription.append("\nVersion: " + qApp->applicationVersion());
     appDescription.append("\nLicense: GNU GPLv3");
     parser.setApplicationDescription(appDescription);

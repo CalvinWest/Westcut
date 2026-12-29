@@ -6,7 +6,8 @@ Changes in this fork:
 - Windows builds bundle a current mpv, fixing smeared playback of rotated (vertical) phone videos.
 - Video editing: press X on a video to crop and/or trim it (I/O set start/end, Space play/pause, ","/"." step frames), then "Save as new" (`name_edit.mp4`) or "Replace original". Exports are re-encoded with ffmpeg (NVENC when available, CPU otherwise), keeping codec, 10-bit/HDR colour tags, frame timing, audio, date/location metadata and file date; the bitrate matches the original, scaled down for crops.
 - Windows builds include KDE image format plugins (AVIF, HEIC/HEIF, JPEG-XL, camera RAW, and more).
-- Windows builds use Qt6 and MSYS2 UCRT64 (`scripts/build-westcut.sh`, run by the "Build Westcut (Windows)" workflow).
+- Windows builds use Qt6 and MSYS2 UCRT64 (`scripts/build-westcut.sh`, run by the "Build Westcut (Windows)" workflow), and come as an installer (`installer/westcut.iss`, Inno Setup) plus a portable archive.
+- Rebranded as Westcut (`westcut.exe`, own icon). Settings live in `%APPDATA%\Westcut` (imported from an old qimgv install on first run); a `portable.txt` next to the exe keeps them in the program folder instead.
 
 Original README follows.
 

@@ -88,13 +88,14 @@ cmake -S "$SRC_DIR" -B "$BUILD_DIR" -G Ninja \
     -DEXIV2=ON \
     -DOPENCV_SUPPORT=OFF \
     -DVIDEO_SUPPORT=ON \
-    -DMPV_DIR="$MPV_DIR"
+    -DMPV_DIR="$MPV_DIR" \
+    -DWESTCUT_VERSION="${BUILD_NAME#westcut-x64_}"
 ninja -k 0 -C "$BUILD_DIR"   # -k 0: report all compile errors, not just the first
 
 # ------------------------------------------------------------------------------
 echo "== PACKAGING $BUILD_NAME"
 mkdir -p "$PACKAGE_DIR/plugins"
-cp "$BUILD_DIR/qimgv/qimgv.exe" "$PACKAGE_DIR/"
+cp "$BUILD_DIR/qimgv/westcut.exe" "$PACKAGE_DIR/"
 cp "$BUILD_DIR/plugins/player_mpv/player_mpv.dll" "$PACKAGE_DIR/plugins/"
 if [[ -d "$BUILD_DIR/qimgv/translations" ]]; then
     cp -r "$BUILD_DIR/qimgv/translations" "$PACKAGE_DIR/"
@@ -126,13 +127,12 @@ for i in 1 2 3 4 5 6 7 8; do
     [[ $NEW == 1 ]] || break
 done
 
-# misc
-mkdir -p "$PACKAGE_DIR/cache" "$PACKAGE_DIR/conf" "$PACKAGE_DIR/thumbnails"
+# misc (settings/cache go to %APPDATA%/%LOCALAPPDATA%\Westcut, see Settings)
 cp -r "$SRC_DIR/qimgv/distrib/mimedata/data" "$PACKAGE_DIR/"
-cp "$SCRIPTS_DIR/windows/update-westcut.ps1" "$SCRIPTS_DIR/windows/Update Westcut.cmd" "$PACKAGE_DIR/"
+cp "$SRC_DIR/LICENSE" "$PACKAGE_DIR/LICENSE.txt"
 
 echo "== PACKAGE CONTENTS"
 ls -la "$PACKAGE_DIR" "$PACKAGE_DIR/plugins" "$PACKAGE_DIR/imageformats" || true
-test -f "$PACKAGE_DIR/qimgv.exe" && test -f "$PACKAGE_DIR/plugins/player_mpv.dll" && test -f "$PACKAGE_DIR/platforms/qwindows.dll" \
+test -f "$PACKAGE_DIR/westcut.exe" && test -f "$PACKAGE_DIR/plugins/player_mpv.dll" && test -f "$PACKAGE_DIR/platforms/qwindows.dll" \
     && test -f "$PACKAGE_DIR/ffmpeg.exe" && test -f "$PACKAGE_DIR/ffprobe.exe"
 echo "== DONE: $PACKAGE_DIR"

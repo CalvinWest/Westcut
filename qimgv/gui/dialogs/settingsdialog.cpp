@@ -13,6 +13,20 @@ SettingsDialog::SettingsDialog(QWidget *parent) :
     ui->versionLabel->setText("" + QApplication::applicationVersion());
     ui->qtVersionLabel->setText(qVersion());
     ui->appIconLabel->setPixmap(QIcon(":/res/icons/common/logo/app/22.png").pixmap(22,22));
+    // Westcut: About page (credits the original project, as its license asks)
+    ui->label_53->setText(tr("About Westcut"));
+    ui->aboutAppTextBrowser->setOpenExternalLinks(true);
+    ui->aboutAppTextBrowser->setHtml(QString(
+        "<p><b>Westcut</b> %1 &mdash; a fast image viewer with video crop &amp; trim.</p>"
+        "<p>Westcut is a fork of <a href='https://github.com/easymodo/qimgv'>qimgv</a> "
+        "by <b>easymodo</b> and <a href='https://github.com/easymodo/qimgv/graphs/contributors'>contributors</a>. "
+        "Nearly everything here is their work; Westcut adds video cropping, trimming and export, "
+        "and updated Windows builds.</p>"
+        "<p>Fork: <a href='https://github.com/CalvinWest/Westcut'>github.com/CalvinWest/Westcut</a></p>"
+        "<p>Video playback by <a href='https://mpv.io'>mpv</a>, export by <a href='https://ffmpeg.org'>FFmpeg</a>, "
+        "extra image formats by <a href='https://invent.kde.org/frameworks/kimageformats'>KImageFormats</a>.</p>"
+        "<p>Licensed under the <a href='https://www.gnu.org/licenses/gpl-3.0.en.html'>GNU GPL version 3</a>.</p>")
+        .arg(QApplication::applicationVersion()));
     ui->qtIconLabel->setPixmap(QIcon(":/res/icons/common/logo/3rdparty/qt22.png").pixmap(22,16));
 
     // fake combobox that acts as a menu button

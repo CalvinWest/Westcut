@@ -100,8 +100,13 @@ if(OPENCV_SUPPORT)
     target_compile_definitions(qimgv PRIVATE USE_OPENCV)
 endif()
 
+# Westcut: build id shown in the title bar / About (e.g. 20261229-abc1234)
+set(WESTCUT_VERSION "dev" CACHE STRING "Westcut build id")
+target_compile_definitions(qimgv PRIVATE WESTCUT_VERSION="${WESTCUT_VERSION}")
+
 # generate proper GUI program on specified platform
 if(WIN32) # Check if we are on Windows
+    set_target_properties(qimgv PROPERTIES OUTPUT_NAME westcut)
     if(MSVC) # Check if we are using the Visual Studio compiler
         set_target_properties(qimgv PROPERTIES WIN32_EXECUTABLE ON)
         target_link_options(qimgv PRIVATE "/ENTRY:mainCRTStartup")

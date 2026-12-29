@@ -10,13 +10,58 @@ Settings::Settings(QObject *parent) : QObject(parent) {
     stateConf = new QSettings(QCoreApplication::organizationName(), "savedState");
     themeConf = new QSettings(QCoreApplication::organizationName(), "theme");
 #else
-    mConfDir = new QDir(QApplication::applicationDirPath() + "/conf");
-    mConfDir->mkpath(QApplication::applicationDirPath() + "/conf");
+    // Westcut: settings live in %APPDATA%\Westcut (Program Files isn't writable);
+    // a portable.txt next to the exe keeps qimgv's old "everything in the app
+    // folder" behaviour.
+    mConfDir = new QDir(windowsDataDir(false) + "/conf");
+    mConfDir->mkpath(mConfDir->absolutePath());
+    importOldSettings();
     settingsConf = new QSettings(mConfDir->absolutePath() + "/" + qApp->applicationName() + ".ini", QSettings::IniFormat);
     stateConf = new QSettings(mConfDir->absolutePath() + "/savedState.ini", QSettings::IniFormat);
     themeConf = new QSettings(mConfDir->absolutePath() + "/theme.ini", QSettings::IniFormat);
 #endif
     fillVideoFormats();
+}
+//------------------------------------------------------------------------------
+bool Settings::isPortable() {
+    return QFile::exists(QApplication::applicationDirPath() + "/portable.txt");
+}
+//------------------------------------------------------------------------------
+// Base folder for settings (roaming) or cache/thumbnails (local) on Windows.
+QString Settings::windowsDataDir(bool local) {
+    QString appDir = QApplication::applicationDirPath();
+    if(isPortable())
+        return appDir;
+    QString base = qEnvironmentVariable(local ? "LOCALAPPDATA" : "APPDATA");
+    if(base.isEmpty())
+        return appDir;
+    return QDir::fromNativeSeparators(base) + "/" + QCoreApplication::applicationName();
+}
+//------------------------------------------------------------------------------
+// First run of an installed Westcut: bring over settings from an older
+// portable Westcut/qimgv folder, e.g. C:\Program Files\qimgv\conf.
+void Settings::importOldSettings() {
+    QString target = mConfDir->absolutePath();
+    QString appName = QCoreApplication::applicationName();
+    if(isPortable() || QFile::exists(target + "/" + appName + ".ini"))
+        return;
+    QStringList candidates;
+    candidates << QApplication::applicationDirPath() + "/conf";
+    QString programFiles = qEnvironmentVariable("ProgramFiles");
+    if(!programFiles.isEmpty())
+        candidates << QDir::fromNativeSeparators(programFiles) + "/qimgv/conf";
+    candidates << "C:/Program Files/qimgv/conf";
+    for(const QString &dir : candidates) {
+        QString mainIni = QFile::exists(dir + "/" + appName + ".ini") ? dir + "/" + appName + ".ini"
+                                                                      : dir + "/qimgv.ini";
+        if(!QFile::exists(mainIni))
+            continue;
+        QFile::copy(mainIni, target + "/" + appName + ".ini");
+        QFile::copy(dir + "/savedState.ini", target + "/savedState.ini");
+        QFile::copy(dir + "/theme.ini", target + "/theme.ini");
+        qDebug() << "Imported settings from" << dir;
+        return;
+    }
 }
 //------------------------------------------------------------------------------
 Settings::~Settings() {
@@ -57,9 +102,9 @@ void Settings::setupCache() {
     mThumbCacheDir = new QDir(mTmpDir->absolutePath() + "/thumbnails");
     mThumbCacheDir->mkpath(mThumbCacheDir->absolutePath());
 #else
-    mTmpDir = new QDir(QApplication::applicationDirPath() + "/cache");
+    mTmpDir = new QDir(windowsDataDir(true) + "/cache");
     mTmpDir->mkpath(mTmpDir->absolutePath());
-    mThumbCacheDir = new QDir(QApplication::applicationDirPath() + "/thumbnails");
+    mThumbCacheDir = new QDir(windowsDataDir(true) + "/thumbnails");
     mThumbCacheDir->mkpath(mThumbCacheDir->absolutePath());
 #endif
 }
