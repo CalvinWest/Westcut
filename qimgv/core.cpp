@@ -104,6 +104,14 @@ void Core::connectComponents() {
     connect(mw, &MW::moveUrlsRequested,     this, &Core::movePathsTo);
     connect(mw, &MW::cropRequested,         this, &Core::crop);
     connect(mw, &MW::cropAndSaveRequested,  this, &Core::cropAndSave);
+    // Westcut: video export
+    videoExporter = new VideoExporter(this);
+    connect(mw, &MW::videoExportRequested, this, &Core::exportVideo);
+    connect(mw, &MW::videoExportCancelRequested, videoExporter, &VideoExporter::cancel);
+    connect(videoExporter, &VideoExporter::progress, mw, &MW::setVideoExportProgress);
+    // the player keeps the file open; release it before the original is deleted
+    connect(videoExporter, &VideoExporter::aboutToReplace, mw, &MW::stopVideo, Qt::DirectConnection);
+    connect(videoExporter, &VideoExporter::finished, this, &Core::onVideoExportFinished);
     connect(mw, &MW::saveAsClicked,         this, &Core::requestSavePath);
     connect(mw, &MW::saveRequested,         this, &Core::saveCurrentFile);
     connect(mw, &MW::saveAsRequested,       this, &Core::saveCurrentFileAs);
@@ -1030,6 +1038,62 @@ void Core::cropAndSave(QRect rect) {
 }
 
 // ---------------------------------------------------------------- image operations ^
+
+// ---------------------------------------------------------------- Westcut video export
+
+void Core::exportVideo(QRect crop, double start, double end, bool replaceOriginal) {
+    if(model->isEmpty())
+        return;
+    if(videoExporter->isRunning()) {
+        mw->showMessage(tr("An export is already running."));
+        return;
+    }
+    if(crop.isNull() && start < 0 && end < 0) {
+        mw->showMessage(tr("Nothing to export: draw a crop area or set trim points."));
+        return;
+    }
+    QString path = selectedPath();
+    if(replaceOriginal && !replaceConfirmed) {
+        if(!mw->showConfirmation(tr("Replace original"),
+                                 tr("Replace \"%1\" with the edited version?\n\n"
+                                    "The original will be permanently deleted.").arg(QFileInfo(path).fileName())))
+            return;
+        replaceConfirmed = true; // ask once per session
+    }
+    VideoExportRequest req;
+    req.sourcePath = path;
+    req.crop = crop;
+    req.start = start;
+    req.end = end;
+    req.replaceOriginal = replaceOriginal;
+    mw->setVideoExportRunning(true);
+    videoExporter->start(req);
+}
+
+void Core::onVideoExportFinished(bool success, QString outputPath, QString error) {
+    mw->setVideoExportRunning(false);
+    if(!success) {
+        if(!error.isEmpty())
+            mw->showError(error);
+        return;
+    }
+    mw->showMessageSuccess(tr("Saved %1").arg(QFileInfo(outputPath).fileName()));
+    if(mw->isCropPanelActive())
+        mw->triggerCropPanel(); // close the editor and show the result
+    // open the result once the directory watcher has caught up with the
+    // delete/rename (otherwise a late "removed" event would switch away again)
+    QTimer::singleShot(1000, this, [this, outputPath]() { selectFileWhenListed(outputPath, 15); });
+}
+
+void Core::selectFileWhenListed(QString path, int attemptsLeft) {
+    int index = model->indexOfFile(path);
+    if(index >= 0) {
+        loadFileIndex(index, true, settings->usePreloader());
+        return;
+    }
+    if(attemptsLeft > 0)
+        QTimer::singleShot(200, this, [this, path, attemptsLeft]() { selectFileWhenListed(path, attemptsLeft - 1); });
+}
 
 bool Core::saveFile(const QString &filePath) {
     return saveFile(filePath, filePath);

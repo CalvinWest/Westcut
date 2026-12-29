@@ -43,6 +43,8 @@ public:
     double trimEnd() const;   // -1 if not set
     bool handleVideoKey(QKeyEvent *event);
     bool eventFilter(QObject *watched, QEvent *event) override;
+    void setExportRunning(bool running);
+    void setExportProgress(int percent);
 
 public slots:
     void onSelectionOutsideChange(QRect rect);
@@ -52,6 +54,9 @@ signals:
     void videoSeekRequested(double seconds);
     void videoPlayPauseRequested();
     void videoFrameStepRequested(bool forward);
+    // crop is null for "no crop"; start/end are -1 when not set
+    void videoExportRequested(QRect crop, double start, double end, bool replaceOriginal);
+    void videoExportCancelRequested();
     void crop(QRect);
     void cropAndSave(QRect);
     void cancel();
@@ -80,7 +85,10 @@ private:
     // trim UI (built in code, shown only for videos)
     QGroupBox *trimBox = nullptr;
     TrimSlider *trimSlider = nullptr;
-    QLabel *positionLabel = nullptr, *startLabel = nullptr, *endLabel = nullptr;
+    QLabel *positionLabel = nullptr, *startLabel = nullptr, *endLabel = nullptr, *exportLabel = nullptr;
+    QPushButton *cancelExportBtn = nullptr;
+    bool exportRunning = false;
+    void requestVideoExport(bool replace);
     double videoPos = 0, videoDuration = 0;
     double mTrimStart = -1, mTrimEnd = -1;
     void setupTrimUi();

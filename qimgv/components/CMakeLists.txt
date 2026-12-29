@@ -18,6 +18,7 @@ target_sources(qimgv PRIVATE
     scaler/scalerrunnable.cpp
 
     thumbnailer/thumbnailer.cpp
+    videoexporter/videoexporter.cpp
     thumbnailer/thumbnailerrunnable.cpp
 
     directorymanager/directorymanager.cpp

@@ -16,6 +16,7 @@
 #include "gui/mainwindow.h"
 #include "utils/randomizer.h"
 #include "gui/dialogs/printdialog.h"
+#include "components/videoexporter/videoexporter.h"
 
 #ifdef __GLIBC__
 #include <malloc.h>
@@ -82,6 +83,9 @@ private:
     QString selectedPath();
     void guiSetImage(std::shared_ptr<Image> img);
     QTimer slideshowTimer;
+    VideoExporter *videoExporter = nullptr;
+    bool replaceConfirmed = false;
+    void selectFileWhenListed(QString path, int attemptsLeft);
 
     void startSlideshowTimer();
     void startSlideshow();
@@ -131,6 +135,8 @@ private slots:
     void flipH();
     void flipV();
     void crop(QRect rect);
+    void exportVideo(QRect crop, double start, double end, bool replaceOriginal);
+    void onVideoExportFinished(bool success, QString outputPath, QString error);
     void cropAndSave(QRect rect);
     void discardEdits();
     void toggleCropPanel();

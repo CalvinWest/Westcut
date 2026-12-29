@@ -84,24 +84,41 @@ void CropPanel::setupTrimUi() {
     positionLabel->setAlignment(Qt::AlignCenter);
     vbox->addWidget(positionLabel);
 
-    auto startRow = new QHBoxLayout();
-    auto startBtn = new QPushButton(tr("Set start (I)"), trimBox);
+    // "Keep: 0:05.83 -> 0:07.80"
+    auto rangeRow = new QHBoxLayout();
     startLabel = new QLabel(trimBox);
-    startLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    startRow->addWidget(startBtn);
-    startRow->addWidget(startLabel, 1);
-    vbox->addLayout(startRow);
-
-    auto endRow = new QHBoxLayout();
-    auto endBtn = new QPushButton(tr("Set end (O)"), trimBox);
     endLabel = new QLabel(trimBox);
-    endLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    endRow->addWidget(endBtn);
-    endRow->addWidget(endLabel, 1);
-    vbox->addLayout(endRow);
+    auto arrow = new QLabel("->", trimBox);
+    startLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    endLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    rangeRow->addWidget(new QLabel(tr("Keep:"), trimBox));
+    rangeRow->addWidget(startLabel, 1);
+    rangeRow->addWidget(arrow);
+    rangeRow->addWidget(endLabel, 1);
+    vbox->addLayout(rangeRow);
 
-    auto clearBtn = new QPushButton(tr("Clear trim"), trimBox);
-    vbox->addWidget(clearBtn);
+    auto markRow = new QHBoxLayout();
+    auto startBtn = new QPushButton(tr("Start (I)"), trimBox);
+    auto endBtn = new QPushButton(tr("End (O)"), trimBox);
+    auto clearBtn = new QPushButton(tr("Clear"), trimBox);
+    startBtn->setToolTip(tr("Set trim start at the current position (I)"));
+    endBtn->setToolTip(tr("Set trim end at the current position (O)"));
+    clearBtn->setToolTip(tr("Remove trim points"));
+    markRow->addWidget(startBtn);
+    markRow->addWidget(endBtn);
+    markRow->addWidget(clearBtn);
+    vbox->addLayout(markRow);
+
+    exportLabel = new QLabel(trimBox);
+    exportLabel->setAlignment(Qt::AlignCenter);
+    exportLabel->setWordWrap(true);
+    exportLabel->hide();
+    vbox->addWidget(exportLabel);
+    cancelExportBtn = new QPushButton(tr("Cancel export"), trimBox);
+    cancelExportBtn->setFocusPolicy(Qt::NoFocus);
+    cancelExportBtn->hide();
+    vbox->addWidget(cancelExportBtn);
+    connect(cancelExportBtn, &QPushButton::clicked, this, &CropPanel::videoExportCancelRequested);
 
     for(auto b : {prevBtn, playBtn, nextBtn, startBtn, endBtn, clearBtn})
         b->setFocusPolicy(Qt::NoFocus);
@@ -244,8 +261,36 @@ void CropPanel::setVideoMode(bool mode) {
     trimBox->setVisible(mode);
     videoPos = videoDuration = 0;
     clearTrim();
-    ui->cropButton->setEnabled(!mode);
-    ui->cropSaveButton->setEnabled(!mode);
+    ui->cropButton->setText(mode ? tr("Save as new") : tr("Crop"));
+    ui->cropSaveButton->setText(mode ? tr("Replace original") : tr("Crop & Save"));
+    ui->cropButton->setEnabled(!(mode && exportRunning));
+    ui->cropSaveButton->setEnabled(!(mode && exportRunning));
+}
+
+void CropPanel::requestVideoExport(bool replace) {
+    if(exportRunning)
+        return;
+    QRect target(ui->posX->value(), ui->posY->value(), ui->width->value(), ui->height->value());
+    if(target.width() <= 0 || target.height() <= 0 || target.size() == realSize)
+        target = QRect();
+    emit videoExportRequested(target, mTrimStart, mTrimEnd, replace);
+}
+
+void CropPanel::setExportRunning(bool running) {
+    exportRunning = running;
+    cancelExportBtn->setVisible(running);
+    exportLabel->setVisible(running);
+    if(running)
+        exportLabel->setText(tr("Exporting..."));
+    if(videoMode) {
+        ui->cropButton->setEnabled(!running);
+        ui->cropSaveButton->setEnabled(!running);
+    }
+}
+
+void CropPanel::setExportProgress(int percent) {
+    if(exportRunning)
+        exportLabel->setText(tr("Exporting... %1%").arg(percent));
 }
 
 void CropPanel::doCropDefaultAction() {
@@ -258,6 +303,10 @@ void CropPanel::doCropDefaultAction() {
 }
 
 void CropPanel::doCrop() {
+    if(videoMode) {
+        requestVideoExport(false);
+        return;
+    }
     QRect target(ui->posX->value(), ui->posY->value(),
                  ui->width->value(), ui->height->value());
     if(target.width() > 0 && target.height() > 0 && target.size() != realSize)
@@ -267,6 +316,10 @@ void CropPanel::doCrop() {
 }
 
 void CropPanel::doCropSave() {
+    if(videoMode) {
+        requestVideoExport(true);
+        return;
+    }
     QRect target(ui->posX->value(), ui->posY->value(),
                  ui->width->value(), ui->height->value());
     if(target.width() > 0 && target.height() > 0 && target.size() != realSize)

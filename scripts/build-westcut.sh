@@ -59,6 +59,26 @@ cd "$SRC_DIR"
 rm -rf "$MPV_DIR/_tmp"
 
 # ------------------------------------------------------------------------------
+# ffmpeg/ffprobe for video export: static GPL build (includes NVENC/libx265/libx264)
+# from FFmpeg-Builds, newest stable release line. FFMPEG_ZIP overrides the asset name.
+echo "== GETTING FFMPEG"
+FF_DIR=$EXT_DIR/ffmpeg
+mkdir -p "$FF_DIR"
+FF_URLS=$(wget -qO- https://api.github.com/repos/FFmpeg-Builds/FFmpeg-Builds/releases/tags/latest \
+          | grep -o '"browser_download_url": *"[^"]*"' | sed 's/.*"\(https[^"]*\)"/\1/')
+if [[ -n "${FFMPEG_ZIP:-}" ]]; then
+    FF_URL=$(echo "$FF_URLS" | grep "/$FFMPEG_ZIP\$" | head -1)
+else
+    FF_URL=$(echo "$FF_URLS" | grep -E '/ffmpeg-n[0-9.]+-latest-win64-gpl-[0-9.]+\.zip$' | sort -V | tail -1)
+fi
+[[ -n "$FF_URL" ]] || { echo "ERROR: ffmpeg download not found"; exit 1; }
+echo "ffmpeg: $FF_URL"
+wget --progress=dot:giga -O "$FF_DIR/ffmpeg.zip" "$FF_URL"
+7z e "$FF_DIR/ffmpeg.zip" -o"$FF_DIR" '*/bin/ffmpeg.exe' '*/bin/ffprobe.exe' -r -y > /dev/null
+rm "$FF_DIR/ffmpeg.zip"
+test -f "$FF_DIR/ffmpeg.exe" && test -f "$FF_DIR/ffprobe.exe"
+
+# ------------------------------------------------------------------------------
 echo "== BUILDING"
 cmake -S "$SRC_DIR" -B "$BUILD_DIR" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
@@ -78,6 +98,7 @@ if [[ -d "$BUILD_DIR/qimgv/translations" ]]; then
     cp -r "$BUILD_DIR/qimgv/translations" "$PACKAGE_DIR/"
 fi
 cp "$MPV_DIR/bin/x86_64/libmpv-2.dll" "$MPV_DIR/bin/x86_64/mpv.exe" "$PACKAGE_DIR/"
+cp "$FF_DIR/ffmpeg.exe" "$FF_DIR/ffprobe.exe" "$PACKAGE_DIR/"
 
 # Qt plugins (placed next to the exe, where Qt looks by default)
 QT_PLUGINS=$PREFIX/share/qt6/plugins
@@ -98,7 +119,7 @@ for i in 1 2 3 4 5 6 7 8; do
             cp "$dll" "$PACKAGE_DIR/"
             NEW=1
         fi
-    done < <(find "$PACKAGE_DIR" -name '*.exe' -o -name '*.dll' | grep -v -e 'libmpv-2.dll' -e '/mpv.exe' \
+    done < <(find "$PACKAGE_DIR" -name '*.exe' -o -name '*.dll' | grep -v -e 'libmpv-2.dll' -e '/mpv.exe' -e '/ffmpeg.exe' -e '/ffprobe.exe' \
              | xargs -I{} ldd "{}" 2>/dev/null | awk '{print $3}' | grep -i "^$PREFIX/bin/" | sort -u)
     [[ $NEW == 1 ]] || break
 done
@@ -109,5 +130,6 @@ cp -r "$SRC_DIR/qimgv/distrib/mimedata/data" "$PACKAGE_DIR/"
 
 echo "== PACKAGE CONTENTS"
 ls -la "$PACKAGE_DIR" "$PACKAGE_DIR/plugins" "$PACKAGE_DIR/imageformats" || true
-test -f "$PACKAGE_DIR/qimgv.exe" && test -f "$PACKAGE_DIR/plugins/player_mpv.dll" && test -f "$PACKAGE_DIR/platforms/qwindows.dll"
+test -f "$PACKAGE_DIR/qimgv.exe" && test -f "$PACKAGE_DIR/plugins/player_mpv.dll" && test -f "$PACKAGE_DIR/platforms/qwindows.dll" \
+    && test -f "$PACKAGE_DIR/ffmpeg.exe" && test -f "$PACKAGE_DIR/ffprobe.exe"
 echo "== DONE: $PACKAGE_DIR"

@@ -169,6 +169,8 @@ signals:
     void renameRequested(QString);
     void cropRequested(QRect);
     void cropAndSaveRequested(QRect);
+    void videoExportRequested(QRect crop, double start, double end, bool replaceOriginal);
+    void videoExportCancelRequested();
     void discardEditsRequested();
     void saveAsClicked();
     void saveRequested();
@@ -233,6 +235,9 @@ public slots:
     void close();
     void triggerCropPanel();
     void updateCropPanelData();
+    void setVideoExportRunning(bool running);
+    void setVideoExportProgress(int percent);
+    void stopVideo();
     void showSaveOverlay();
     void hideSaveOverlay();
     void showChangelogWindow();

@@ -120,6 +120,8 @@ void MW::setupCropPanel() {
     connect(cropPanel, &CropPanel::videoFrameStepRequested, this, [this](bool forward) {
         forward ? viewerWidget->frameStep() : viewerWidget->frameStepBack();
     });
+    connect(cropPanel, &CropPanel::videoExportRequested, this, &MW::videoExportRequested);
+    connect(cropPanel, &CropPanel::videoExportCancelRequested, this, &MW::videoExportCancelRequested);
     videoEditTimer.setInterval(100);
     connect(&videoEditTimer, &QTimer::timeout, this, [this]() {
         if(viewerWidget->isShowingVideo())
@@ -263,6 +265,10 @@ void MW::showImage(std::unique_ptr<QPixmap> pixmap) {
     if(settings->autoResizeWindow())
         preShowResize(pixmap->size());
     viewerWidget->showImage(std::move(pixmap));
+    if(activeSidePanel == SIDEPANEL_CROP) {
+        videoEditTimer.stop();
+        cropPanel->setVideoMode(false);
+    }
     updateCropPanelData();
 }
 
@@ -270,6 +276,10 @@ void MW::showAnimation(std::shared_ptr<QMovie> movie) {
     if(settings->autoResizeWindow())
         preShowResize(movie->frameRect().size());
     viewerWidget->showAnimation(movie);
+    if(activeSidePanel == SIDEPANEL_CROP) {
+        videoEditTimer.stop();
+        cropPanel->setVideoMode(false);
+    }
     updateCropPanelData();
 }
 
@@ -277,6 +287,13 @@ void MW::showVideo(QString file) {
     if(settings->autoResizeWindow())
         preShowResize(QSize()); // tmp. find a way to get this though mpv BEFORE playback
     viewerWidget->showVideo(file);
+    // Westcut: a different video while editing starts a fresh edit
+    if(activeSidePanel == SIDEPANEL_CROP) {
+        cropPanel->setVideoMode(true);
+        viewerWidget->setVideoPaused(true);
+        videoEditTimer.start();
+        updateCropPanelData();
+    }
 }
 
 void MW::showContextMenu() {
@@ -685,6 +702,20 @@ void MW::updateCropPanelData() {
         cropOverlay->setImageScale(viewerWidget->currentScale());
         cropOverlay->setImageRealSize(viewerWidget->sourceSize());
     }
+}
+
+void MW::setVideoExportRunning(bool running) {
+    if(cropPanel)
+        cropPanel->setExportRunning(running);
+}
+
+void MW::setVideoExportProgress(int percent) {
+    if(cropPanel)
+        cropPanel->setExportProgress(percent);
+}
+
+void MW::stopVideo() {
+    viewerWidget->stopVideo();
 }
 
 void MW::showSaveOverlay() {

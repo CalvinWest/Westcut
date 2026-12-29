@@ -132,6 +132,11 @@ void ViewerWidget::seekVideoExact(double seconds) {
         videoPlayer->seekExact(seconds);
 }
 
+void ViewerWidget::stopVideo() {
+    if(isShowingVideo())
+        videoPlayer->stop();
+}
+
 void ViewerWidget::setVideoPaused(bool mode) {
     if(isShowingVideo())
         videoPlayer->setPaused(mode);

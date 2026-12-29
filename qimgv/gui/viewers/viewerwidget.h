@@ -29,6 +29,7 @@ public:
     double videoDurationSeconds();
     void seekVideoExact(double seconds);
     void setVideoPaused(bool mode);
+    void stopVideo();
 
     void setInteractionEnabled(bool mode);
     bool interactionEnabled();
