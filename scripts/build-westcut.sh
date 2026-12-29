@@ -26,9 +26,11 @@ pacman -S --noconfirm --needed wget \
     $PKG-gcc $PKG-cmake $PKG-ninja $PKG-pkgconf \
     $PKG-qt6-base $PKG-qt6-svg $PKG-qt6-tools \
     $PKG-exiv2
-# Extra image formats (webp, tiff, avif, heif, jxl, raw...). Installed one by one
-# so a renamed/removed package doesn't break the whole build.
-for p in qt6-imageformats kimageformats-qt6; do
+# Extra image formats. qt6-imageformats: webp, tiff, icns, tga...
+# kimageformats (KDE, Qt6) + codec libs: avif, heif/heic, jxl, raw (via libraw),
+# jp2, exr, psd... Installed one by one so a renamed/removed package doesn't
+# break the whole build.
+for p in qt6-imageformats kimageformats libavif libheif libjxl libraw openjpeg2; do
     pacman -S --noconfirm --needed $PKG-$p || echo "WARNING: optional package $PKG-$p not installed"
 done
 
