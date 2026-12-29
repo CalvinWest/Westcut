@@ -43,6 +43,7 @@ MpvWidget::MpvWidget(QWidget *parent, Qt::WindowFlags f)
     mpv_observe_property(mpv, 0, "duration", MPV_FORMAT_DOUBLE);
     mpv_observe_property(mpv, 0, "time-pos", MPV_FORMAT_DOUBLE);
     mpv_observe_property(mpv, 0, "pause", MPV_FORMAT_FLAG);
+    mpv_observe_property(mpv, 0, "video-params", MPV_FORMAT_NONE);
     mpv_set_wakeup_callback(mpv, wakeup, this);
 }
 
@@ -123,6 +124,8 @@ void MpvWidget::handle_mpv_event(mpv_event *event) {
             } else if(prop->format == MPV_FORMAT_NONE) {
                 emit playbackFinished();
             }
+        } else if(strcmp(prop->name, "video-params") == 0) {
+            emit videoSizeChanged(videoSize());
         } else if(strcmp(prop->name, "pause") == 0) {
             int mode = *reinterpret_cast<int*>(prop->data);
             emit videoPaused(mode == 1);
@@ -182,4 +185,18 @@ void MpvWidget::setRepeat(bool mode) {
         mpv::qt::set_property(mpv, "loop-file", "inf");
     else
         mpv::qt::set_property(mpv, "loop-file", "no");
+}
+
+// Display size of the current video with rotation metadata applied
+// (video-params/dw,dh are pre-rotation; the VO rotates by video-params/rotate).
+QSize MpvWidget::videoSize() const {
+    QVariantMap params = mpv::qt::get_property(mpv, "video-params").toMap();
+    int w = params.value("dw").toInt();
+    int h = params.value("dh").toInt();
+    int rotate = params.value("rotate").toInt();
+    if(w <= 0 || h <= 0)
+        return QSize();
+    if(rotate % 180 == 90)
+        std::swap(w, h);
+    return QSize(w, h);
 }

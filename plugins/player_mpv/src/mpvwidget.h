@@ -38,12 +38,14 @@ public:
     bool muted();
     int volume();
     void setVolume(int vol);
+    QSize videoSize() const;
 
 signals:
     void durationChanged(int value);
     void positionChanged(int value);
     void videoPaused(bool);
     void playbackFinished();
+    void videoSizeChanged(QSize size);
 
 protected:
     void initializeGL() override;

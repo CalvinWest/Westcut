@@ -23,6 +23,12 @@ public:
     QRect imageRect();
     float currentScale();
     QSize sourceSize();
+    // Westcut: video editing helpers
+    bool isShowingVideo();
+    double videoPositionSeconds();
+    double videoDurationSeconds();
+    void seekVideoExact(double seconds);
+    void setVideoPaused(bool mode);
 
     void setInteractionEnabled(bool mode);
     bool interactionEnabled();
@@ -57,6 +63,7 @@ private:
     void disableVideoPlayer();
 
     QRect videoControlsArea();
+    QRect videoDrawRect();
 
     bool eventFilter(QObject *object, QEvent *event);
 
@@ -85,6 +92,7 @@ signals:
     void setFilterBilinear();
     void setScalingFilter(ScalingFilter filter);
     void playbackFinished();
+    void videoSizeChanged();
     void toggleLockZoom();
     void toggleLockView();
     void showScriptSettings();

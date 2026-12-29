@@ -86,6 +86,7 @@ inline bool VideoPlayerInitProxy::initPlayer() {
     connect(player.get(), SIGNAL(positionChanged(int)), this, SIGNAL(positionChanged(int)));
     connect(player.get(), SIGNAL(videoPaused(bool)),    this, SIGNAL(videoPaused(bool)));
     connect(player.get(), SIGNAL(playbackFinished()),   this, SIGNAL(playbackFinished()));
+    connect(player.get(), SIGNAL(videoSizeChanged(QSize)), this, SIGNAL(videoSizeChanged(QSize)));
 
     if(eventFilterObj)
         player.get()->installEventFilter(eventFilterObj);
@@ -228,4 +229,28 @@ void VideoPlayerInitProxy::installEventFilter(QObject *filterObj) {
 void VideoPlayerInitProxy::removeEventFilter(QObject *filterObj) {
     if(player)
         player->removeEventFilter(filterObj);
+}
+
+QSize VideoPlayerInitProxy::videoSize() {
+    if(!player)
+        return QSize();
+    return player->videoSize();
+}
+
+double VideoPlayerInitProxy::positionSeconds() {
+    if(!player)
+        return 0;
+    return player->positionSeconds();
+}
+
+double VideoPlayerInitProxy::durationSeconds() {
+    if(!player)
+        return 0;
+    return player->durationSeconds();
+}
+
+void VideoPlayerInitProxy::seekExact(double seconds) {
+    if(!player)
+        return;
+    player->seekExact(seconds);
 }

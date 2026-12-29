@@ -25,6 +25,7 @@ VideoPlayerMpv::VideoPlayerMpv(QWidget *parent) : VideoPlayer(parent) {
     connect(m_mpv, SIGNAL(positionChanged(int)), this, SIGNAL(positionChanged(int)));
     connect(m_mpv, SIGNAL(videoPaused(bool)), this, SIGNAL(videoPaused(bool)));
     connect(m_mpv, SIGNAL(playbackFinished()), this, SIGNAL(playbackFinished()));
+    connect(m_mpv, SIGNAL(videoSizeChanged(QSize)), this, SIGNAL(videoSizeChanged(QSize)));
 }
 
 bool VideoPlayerMpv::showVideo(QString file) {
@@ -140,4 +141,20 @@ void VideoPlayerMpv::setLoopPlayback(bool mode) {
 
 VideoPlayer *CreatePlayerWidget() {
     return new VideoPlayerMpv();
+}
+
+QSize VideoPlayerMpv::videoSize() {
+    return m_mpv->videoSize();
+}
+
+double VideoPlayerMpv::positionSeconds() {
+    return m_mpv->getProperty("time-pos").toDouble();
+}
+
+double VideoPlayerMpv::durationSeconds() {
+    return m_mpv->getProperty("duration").toDouble();
+}
+
+void VideoPlayerMpv::seekExact(double seconds) {
+    m_mpv->command(QVariantList() << "seek" << seconds << "absolute+exact");
 }

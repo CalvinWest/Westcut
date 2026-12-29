@@ -51,6 +51,7 @@ ViewerWidget::ViewerWidget(QWidget *parent)
     clickZoneOverlay = new ClickZoneOverlay(this);
 
     connect(videoPlayer.get(), &VideoPlayer::playbackFinished, this, &ViewerWidget::onVideoPlaybackFinished);
+    connect(videoPlayer.get(), &VideoPlayer::videoSizeChanged, this, [this]() { emit videoSizeChanged(); });
 
     connect(videoControls, &VideoControlsProxyWrapper::seekBackward,  this, &ViewerWidget::seekBackward);
     connect(videoControls, &VideoControlsProxyWrapper::seekForward, this, &ViewerWidget::seekForward);
@@ -68,6 +69,8 @@ ViewerWidget::ViewerWidget(QWidget *parent)
 QRect ViewerWidget::imageRect() {
     if(imageViewer && currentWidget == IMAGEVIEWER)
         return imageViewer->scaledRectR();
+    else if(currentWidget == VIDEOPLAYER)
+        return videoDrawRect();
     else
         return QRect(0,0,0,0);
 }
@@ -75,15 +78,63 @@ QRect ViewerWidget::imageRect() {
 float ViewerWidget::currentScale() {
     if(currentWidget == IMAGEVIEWER)
         return imageViewer->currentScale();
-    else
-        return 1.0f;
+    if(currentWidget == VIDEOPLAYER) {
+        // device pixels per video pixel (CropOverlay works in device pixels)
+        QSize vs = videoPlayer->videoSize();
+        QRect r = videoDrawRect();
+        if(!vs.isEmpty() && r.width() > 0)
+            return static_cast<float>(r.width() * devicePixelRatioF() / vs.width());
+    }
+    return 1.0f;
 }
 
 QSize ViewerWidget::sourceSize() {
     if(currentWidget == IMAGEVIEWER)
         return imageViewer->sourceSize();
+    else if(currentWidget == VIDEOPLAYER)
+        return videoPlayer->videoSize();
     else
         return QSize(0,0);
+}
+
+// Where mpv draws the video inside this widget (logical pixels).
+// Mirrors mpv's keepaspect fit; with expandImage off mpv uses
+// video-unscaled=downscale-big, i.e. never scales up.
+QRect ViewerWidget::videoDrawRect() {
+    QSize vs = videoPlayer->videoSize();
+    if(vs.isEmpty())
+        return QRect();
+    QRect area = videoPlayer->geometry();
+    double s = qMin(static_cast<double>(area.width()) / vs.width(),
+                    static_cast<double>(area.height()) / vs.height());
+    if(!settings->expandImage() && s > 1.0)
+        s = 1.0;
+    QSize d(qRound(vs.width() * s), qRound(vs.height() * s));
+    return QRect(area.x() + (area.width() - d.width()) / 2,
+                 area.y() + (area.height() - d.height()) / 2,
+                 d.width(), d.height());
+}
+
+bool ViewerWidget::isShowingVideo() {
+    return currentWidget == VIDEOPLAYER;
+}
+
+double ViewerWidget::videoPositionSeconds() {
+    return isShowingVideo() ? videoPlayer->positionSeconds() : 0;
+}
+
+double ViewerWidget::videoDurationSeconds() {
+    return isShowingVideo() ? videoPlayer->durationSeconds() : 0;
+}
+
+void ViewerWidget::seekVideoExact(double seconds) {
+    if(isShowingVideo())
+        videoPlayer->seekExact(seconds);
+}
+
+void ViewerWidget::setVideoPaused(bool mode) {
+    if(isShowingVideo())
+        videoPlayer->setPaused(mode);
 }
 
 // hide videoPlayer, show imageViewer

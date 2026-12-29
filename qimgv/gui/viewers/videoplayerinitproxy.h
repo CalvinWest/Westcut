@@ -32,6 +32,10 @@ public:
     int volume();
     void setVideoUnscaled(bool mode);
     void setLoopPlayback(bool mode);
+    QSize videoSize();
+    double positionSeconds();
+    double durationSeconds();
+    void seekExact(double seconds);
     std::shared_ptr<VideoPlayer> getPlayer();
     bool isInitialized();
 

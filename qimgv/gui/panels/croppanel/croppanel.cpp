@@ -64,7 +64,17 @@ void CropPanel::setImageRealSize(QSize sz) {
     onAspectRatioSelected();
 }
 
+// Westcut: videos are exported via ffmpeg instead (not wired up yet),
+// so the image crop actions are disabled while a video is shown.
+void CropPanel::setVideoMode(bool mode) {
+    videoMode = mode;
+    ui->cropButton->setEnabled(!mode);
+    ui->cropSaveButton->setEnabled(!mode);
+}
+
 void CropPanel::doCropDefaultAction() {
+    if(videoMode)
+        return;
     if(settings->defaultCropAction() == ACTION_CROP)
         doCrop();
     else

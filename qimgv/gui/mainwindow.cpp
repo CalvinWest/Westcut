@@ -114,6 +114,7 @@ void MW::setupCropPanel() {
         return;
     cropOverlay = new CropOverlay(viewerWidget.get());
     cropPanel = new CropPanel(cropOverlay, this);
+    connect(viewerWidget.get(), &ViewerWidget::videoSizeChanged, this, &MW::updateCropPanelData);
     connect(cropPanel, &CropPanel::cancel, this, &MW::hideCropPanel);
     connect(cropPanel, &CropPanel::crop,   this, &MW::hideCropPanel);
     connect(cropPanel, &CropPanel::crop,   this, &MW::cropRequested);
@@ -720,6 +721,8 @@ void MW::showCropPanel() {
         // reset & lock zoom so CropOverlay won't go crazy
         viewerWidget->fitWindow();
         setInteractionEnabled(false);
+        cropPanel->setVideoMode(viewerWidget->isShowingVideo());
+        viewerWidget->setVideoPaused(true);
         // feed the panel current image info
         updateCropPanelData();
     }

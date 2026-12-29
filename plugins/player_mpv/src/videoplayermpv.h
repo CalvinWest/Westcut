@@ -18,8 +18,12 @@ public:
     bool showVideo(QString file);
     void setVideoUnscaled(bool mode);
     int volume();
+    QSize videoSize();
+    double positionSeconds();
+    double durationSeconds();
 
 public slots:
+    void seekExact(double seconds);
     void seek(int pos);
     void seekRelative(int pos);
     void pauseResume();

@@ -26,6 +26,7 @@ public:
     explicit CropPanel(CropOverlay *_overlay, QWidget *parent = nullptr);
     ~CropPanel();
     void setImageRealSize(QSize);
+    void setVideoMode(bool mode);
 
 public slots:
     void onSelectionOutsideChange(QRect rect);
@@ -56,6 +57,7 @@ private slots:
 
     void doCropDefaultAction();
 private:
+    bool videoMode = false;
     Ui::CropPanel *ui;
     QRect cropRect;
     CropOverlay *overlay;
