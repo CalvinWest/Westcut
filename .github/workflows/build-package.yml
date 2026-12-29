@@ -23,11 +23,14 @@ jobs:
           echo "build_name=${BUILD_NAME}" >> $GITHUB_OUTPUT
           ./scripts/build-westcut.sh
           7z a "${BUILD_NAME}.7z" "./${BUILD_NAME}"
+          7z a -tzip "${BUILD_NAME}.zip" "./${BUILD_NAME}"   # for the updater (Windows can unzip natively)
 
       - uses: actions/upload-artifact@v4
         with:
           name: westcut-build
-          path: ${{ steps.build.outputs.build_name }}.7z
+          path: |
+            ${{ steps.build.outputs.build_name }}.7z
+            ${{ steps.build.outputs.build_name }}.zip
 
     outputs:
       build_name: ${{ steps.build.outputs.build_name }}
@@ -44,7 +47,9 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          files: ${{ needs.build.outputs.build_name }}.7z
+          files: |
+            ${{ needs.build.outputs.build_name }}.7z
+            ${{ needs.build.outputs.build_name }}.zip
           tag_name: ${{ needs.build.outputs.build_name }}
           name: ${{ needs.build.outputs.build_name }}
-          body: "Automated Windows build of Westcut. Extract and run qimgv.exe."
+          body: "Automated Windows build of Westcut. Install or update with \"Update Westcut.cmd\" (included), or extract and run qimgv.exe."

@@ -129,6 +129,7 @@ done
 # misc
 mkdir -p "$PACKAGE_DIR/cache" "$PACKAGE_DIR/conf" "$PACKAGE_DIR/thumbnails"
 cp -r "$SRC_DIR/qimgv/distrib/mimedata/data" "$PACKAGE_DIR/"
+cp "$SCRIPTS_DIR/windows/update-westcut.ps1" "$SCRIPTS_DIR/windows/Update Westcut.cmd" "$PACKAGE_DIR/"
 
 echo "== PACKAGE CONTENTS"
 ls -la "$PACKAGE_DIR" "$PACKAGE_DIR/plugins" "$PACKAGE_DIR/imageformats" || true
