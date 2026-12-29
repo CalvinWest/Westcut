@@ -12,6 +12,16 @@
 #include "gui/customwidgets/spinboxinputfix.h"
 #include "gui/overlays/cropoverlay.h"
 #include <QTimer>
+#include <QVBoxLayout>
+#include <functional>
+#include <QLabel>
+#include <QPushButton>
+#include <QGroupBox>
+#include <QKeyEvent>
+#include <QApplication>
+#include <QAbstractSpinBox>
+#include <QLineEdit>
+#include "trimslider.h"
 #include <QDebug>
 
 namespace Ui {
@@ -27,12 +37,21 @@ public:
     ~CropPanel();
     void setImageRealSize(QSize);
     void setVideoMode(bool mode);
+    // Westcut trim: called periodically while a video is shown
+    void setVideoPosition(double seconds, double duration);
+    double trimStart() const; // -1 if not set
+    double trimEnd() const;   // -1 if not set
+    bool handleVideoKey(QKeyEvent *event);
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 public slots:
     void onSelectionOutsideChange(QRect rect);
     void show();
 
 signals:
+    void videoSeekRequested(double seconds);
+    void videoPlayPauseRequested();
+    void videoFrameStepRequested(bool forward);
     void crop(QRect);
     void cropAndSave(QRect);
     void cancel();
@@ -58,6 +77,19 @@ private slots:
     void doCropDefaultAction();
 private:
     bool videoMode = false;
+    // trim UI (built in code, shown only for videos)
+    QGroupBox *trimBox = nullptr;
+    TrimSlider *trimSlider = nullptr;
+    QLabel *positionLabel = nullptr, *startLabel = nullptr, *endLabel = nullptr;
+    double videoPos = 0, videoDuration = 0;
+    double mTrimStart = -1, mTrimEnd = -1;
+    void setupTrimUi();
+    void updateTrimUi();
+    static QString formatTime(double seconds);
+    void setTrimStartHere();
+    void setTrimEndHere();
+    void clearTrim();
+
     Ui::CropPanel *ui;
     QRect cropRect;
     CropOverlay *overlay;

@@ -115,6 +115,16 @@ void MW::setupCropPanel() {
     cropOverlay = new CropOverlay(viewerWidget.get());
     cropPanel = new CropPanel(cropOverlay, this);
     connect(viewerWidget.get(), &ViewerWidget::videoSizeChanged, this, &MW::updateCropPanelData);
+    connect(cropPanel, &CropPanel::videoSeekRequested, viewerWidget.get(), &ViewerWidget::seekVideoExact);
+    connect(cropPanel, &CropPanel::videoPlayPauseRequested, viewerWidget.get(), &ViewerWidget::pauseResumePlayback);
+    connect(cropPanel, &CropPanel::videoFrameStepRequested, this, [this](bool forward) {
+        forward ? viewerWidget->frameStep() : viewerWidget->frameStepBack();
+    });
+    videoEditTimer.setInterval(100);
+    connect(&videoEditTimer, &QTimer::timeout, this, [this]() {
+        if(viewerWidget->isShowingVideo())
+            cropPanel->setVideoPosition(viewerWidget->videoPositionSeconds(), viewerWidget->videoDurationSeconds());
+    });
     connect(cropPanel, &CropPanel::cancel, this, &MW::hideCropPanel);
     connect(cropPanel, &CropPanel::crop,   this, &MW::hideCropPanel);
     connect(cropPanel, &CropPanel::crop,   this, &MW::cropRequested);
@@ -723,6 +733,8 @@ void MW::showCropPanel() {
         setInteractionEnabled(false);
         cropPanel->setVideoMode(viewerWidget->isShowingVideo());
         viewerWidget->setVideoPaused(true);
+        if(viewerWidget->isShowingVideo())
+            videoEditTimer.start();
         // feed the panel current image info
         updateCropPanelData();
     }
@@ -734,6 +746,7 @@ void MW::setInteractionEnabled(bool mode) {
 }
 
 void MW::hideCropPanel() {
+    videoEditTimer.stop();
     sidePanel->hide();
     if(activeSidePanel == SIDEPANEL_CROP) {
         cropOverlay->hide();

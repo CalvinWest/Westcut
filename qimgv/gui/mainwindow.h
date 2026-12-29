@@ -86,6 +86,7 @@ private:
     std::shared_ptr<ViewerWidget> viewerWidget;
     QHBoxLayout layout;
     QTimer windowGeometryChangeTimer;
+    QTimer videoEditTimer; // Westcut: feeds playback position to the crop/trim panel
     int currentDisplay;
 
     bool cropPanelActive, showInfoBarFullscreen, showInfoBarWindowed, maximized;

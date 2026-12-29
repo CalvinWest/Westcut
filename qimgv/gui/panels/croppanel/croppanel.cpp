@@ -47,6 +47,179 @@ CropPanel::CropPanel(CropOverlay *_overlay, QWidget *parent) :
     connect(overlay, SIGNAL(cropDefault()), this, SLOT(doCropDefaultAction()));
     connect(overlay, SIGNAL(cropSave()), this, SLOT(doCropSave()));
     connect(this, SIGNAL(selectAll()), overlay, SLOT(selectAll()));
+
+    setupTrimUi();
+}
+
+// ---------------------------------------------------------------- Westcut trim
+
+void CropPanel::setupTrimUi() {
+    trimBox = new QGroupBox(this);
+    auto vbox = new QVBoxLayout(trimBox);
+    vbox->setSpacing(6);
+
+    auto title = new QLabel(tr("Trim"), trimBox);
+    title->setAlignment(Qt::AlignCenter);
+    vbox->addWidget(title);
+
+    trimSlider = new TrimSlider(trimBox);
+    trimSlider->setRange(0, 0);
+    vbox->addWidget(trimSlider);
+
+    auto transport = new QHBoxLayout();
+    auto prevBtn = new QPushButton("<", trimBox);
+    auto playBtn = new QPushButton(tr("Play/Pause"), trimBox);
+    auto nextBtn = new QPushButton(">", trimBox);
+    prevBtn->setToolTip(tr("Previous frame (,)"));
+    nextBtn->setToolTip(tr("Next frame (.)"));
+    playBtn->setToolTip(tr("Play / pause (Space)"));
+    prevBtn->setFixedWidth(32);
+    nextBtn->setFixedWidth(32);
+    transport->addWidget(prevBtn);
+    transport->addWidget(playBtn, 1);
+    transport->addWidget(nextBtn);
+    vbox->addLayout(transport);
+
+    positionLabel = new QLabel(trimBox);
+    positionLabel->setAlignment(Qt::AlignCenter);
+    vbox->addWidget(positionLabel);
+
+    auto startRow = new QHBoxLayout();
+    auto startBtn = new QPushButton(tr("Set start (I)"), trimBox);
+    startLabel = new QLabel(trimBox);
+    startLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    startRow->addWidget(startBtn);
+    startRow->addWidget(startLabel, 1);
+    vbox->addLayout(startRow);
+
+    auto endRow = new QHBoxLayout();
+    auto endBtn = new QPushButton(tr("Set end (O)"), trimBox);
+    endLabel = new QLabel(trimBox);
+    endLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    endRow->addWidget(endBtn);
+    endRow->addWidget(endLabel, 1);
+    vbox->addLayout(endRow);
+
+    auto clearBtn = new QPushButton(tr("Clear trim"), trimBox);
+    vbox->addWidget(clearBtn);
+
+    for(auto b : {prevBtn, playBtn, nextBtn, startBtn, endBtn, clearBtn})
+        b->setFocusPolicy(Qt::NoFocus);
+
+    // insert below the aspect ratio box
+    int idx = ui->verticalLayout_2->indexOf(ui->groupBox_3);
+    ui->verticalLayout_2->insertWidget(idx + 1, trimBox);
+    trimBox->hide();
+
+    connect(trimSlider, &QSlider::sliderMoved, this, [this](int ms) {
+        emit videoSeekRequested(ms / 1000.0);
+    });
+    connect(prevBtn, &QPushButton::clicked, this, [this]() { emit videoFrameStepRequested(false); });
+    connect(nextBtn, &QPushButton::clicked, this, [this]() { emit videoFrameStepRequested(true); });
+    connect(playBtn, &QPushButton::clicked, this, &CropPanel::videoPlayPauseRequested);
+    connect(startBtn, &QPushButton::clicked, this, &CropPanel::setTrimStartHere);
+    connect(endBtn, &QPushButton::clicked, this, &CropPanel::setTrimEndHere);
+    connect(clearBtn, &QPushButton::clicked, this, &CropPanel::clearTrim);
+
+    updateTrimUi();
+    qApp->installEventFilter(this);
+}
+
+bool CropPanel::eventFilter(QObject *watched, QEvent *event) {
+    if(event->type() == QEvent::KeyPress && videoMode && isVisible()) {
+        auto keyEvent = static_cast<QKeyEvent*>(event);
+        if(!keyEvent->isAutoRepeat() || keyEvent->key() == Qt::Key_Comma || keyEvent->key() == Qt::Key_Period) {
+            if(handleVideoKey(keyEvent))
+                return true;
+        } else if(keyEvent->key() == Qt::Key_I || keyEvent->key() == Qt::Key_O || keyEvent->key() == Qt::Key_Space) {
+            return true; // swallow auto-repeat of the editing keys
+        }
+    }
+    return SidePanelWidget::eventFilter(watched, event);
+}
+
+// Keyboard shortcuts while editing a video. Caught application-wide (see
+// eventFilter) so they work whatever has focus and override the normal
+// shortcuts, e.g. "I" (image info).
+bool CropPanel::handleVideoKey(QKeyEvent *event) {
+    if(!videoMode || !isVisible())
+        return false;
+    // let number fields receive "," and "." while typing
+    QWidget *fw = QApplication::focusWidget();
+    bool typing = fw && (qobject_cast<QAbstractSpinBox*>(fw) || qobject_cast<QLineEdit*>(fw));
+    if(typing && (event->key() == Qt::Key_Comma || event->key() == Qt::Key_Period))
+        return false;
+    if(event->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier))
+        return false;
+    switch(event->key()) {
+    case Qt::Key_I:      setTrimStartHere(); return true;
+    case Qt::Key_O:      setTrimEndHere(); return true;
+    case Qt::Key_Space:  emit videoPlayPauseRequested(); return true;
+    case Qt::Key_Comma:  emit videoFrameStepRequested(false); return true;
+    case Qt::Key_Period: emit videoFrameStepRequested(true); return true;
+    default:             return false;
+    }
+}
+
+QString CropPanel::formatTime(double seconds) {
+    if(seconds < 0)
+        return "-";
+    int totalCs = qRound(seconds * 100);
+    int cs = totalCs % 100;
+    int s = (totalCs / 100) % 60;
+    int m = (totalCs / 6000) % 60;
+    int h = totalCs / 360000;
+    QString str = QString("%1:%2.%3").arg(m).arg(s, 2, 10, QChar('0')).arg(cs, 2, 10, QChar('0'));
+    if(h > 0)
+        str = QString("%1:%2").arg(h).arg(str.rightJustified(8, '0'));
+    return str;
+}
+
+void CropPanel::setVideoPosition(double seconds, double duration) {
+    if(!videoMode)
+        return;
+    bool durationChanged = !qFuzzyCompare(duration + 1, videoDuration + 1);
+    videoPos = seconds;
+    videoDuration = duration;
+    if(durationChanged)
+        trimSlider->setRange(0, qMax(0, static_cast<int>(duration * 1000)));
+    if(!trimSlider->isSliderDown())
+        trimSlider->setValue(static_cast<int>(seconds * 1000));
+    positionLabel->setText(formatTime(seconds) + " / " + formatTime(duration));
+}
+
+void CropPanel::setTrimStartHere() {
+    mTrimStart = videoPos;
+    if(mTrimEnd >= 0 && mTrimEnd <= mTrimStart)
+        mTrimEnd = -1;
+    updateTrimUi();
+}
+
+void CropPanel::setTrimEndHere() {
+    mTrimEnd = videoPos;
+    if(mTrimStart >= 0 && mTrimStart >= mTrimEnd)
+        mTrimStart = -1;
+    updateTrimUi();
+}
+
+void CropPanel::clearTrim() {
+    mTrimStart = mTrimEnd = -1;
+    updateTrimUi();
+}
+
+void CropPanel::updateTrimUi() {
+    startLabel->setText(mTrimStart < 0 ? tr("beginning") : formatTime(mTrimStart));
+    endLabel->setText(mTrimEnd < 0 ? tr("end") : formatTime(mTrimEnd));
+    trimSlider->setTrimRange(mTrimStart < 0 ? -1 : static_cast<int>(mTrimStart * 1000),
+                             mTrimEnd < 0 ? -1 : static_cast<int>(mTrimEnd * 1000));
+}
+
+double CropPanel::trimStart() const {
+    return mTrimStart;
+}
+
+double CropPanel::trimEnd() const {
+    return mTrimEnd;
 }
 
 CropPanel::~CropPanel() {
@@ -68,6 +241,9 @@ void CropPanel::setImageRealSize(QSize sz) {
 // so the image crop actions are disabled while a video is shown.
 void CropPanel::setVideoMode(bool mode) {
     videoMode = mode;
+    trimBox->setVisible(mode);
+    videoPos = videoDuration = 0;
+    clearTrim();
     ui->cropButton->setEnabled(!mode);
     ui->cropSaveButton->setEnabled(!mode);
 }

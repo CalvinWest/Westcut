@@ -57,6 +57,7 @@ target_sources(qimgv PRIVATE
     overlays/zoomindicatoroverlayproxy.cpp
 
     panels/croppanel/croppanel.cpp
+    panels/croppanel/trimslider.cpp
     panels/mainpanel/mainpanel.cpp
     panels/mainpanel/thumbnailstrip.cpp
     panels/mainpanel/thumbnailstripproxy.cpp
