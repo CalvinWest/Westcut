@@ -288,6 +288,7 @@ void MW::showImage(std::unique_ptr<QPixmap> pixmap) {
     if(settings->autoResizeWindow())
         preShowResize(pixmap->size());
     viewerWidget->showImage(std::move(pixmap));
+    cropRealSize = QSize();
     if(activeSidePanel == SIDEPANEL_CROP) {
         videoEditTimer.stop();
         cropPanel->setVideoMode(false);
@@ -299,6 +300,7 @@ void MW::showAnimation(std::shared_ptr<QMovie> movie) {
     if(settings->autoResizeWindow())
         preShowResize(movie->frameRect().size());
     viewerWidget->showAnimation(movie);
+    cropRealSize = QSize();
     if(activeSidePanel == SIDEPANEL_CROP) {
         videoEditTimer.stop();
         cropPanel->setVideoMode(false);
@@ -310,6 +312,7 @@ void MW::showVideo(QString file) {
     if(settings->autoResizeWindow())
         preShowResize(QSize()); // tmp. find a way to get this though mpv BEFORE playback
     viewerWidget->showVideo(file);
+    cropRealSize = QSize();
     // Westcut: a different video while editing starts a fresh edit
     if(activeSidePanel == SIDEPANEL_CROP) {
         cropPanel->setVideoMode(true);
@@ -720,10 +723,19 @@ void MW::showWindowed() {
 
 void MW::updateCropPanelData() {
     if(cropPanel && activeSidePanel == SIDEPANEL_CROP) {
-        cropPanel->setImageRealSize(viewerWidget->sourceSize());
+        // Westcut: only a new size resets the selection (it used to be
+        // cleared by every refresh, e.g. while scrubbing a video)
+        QSize size = viewerWidget->sourceSize();
+        bool newSize = (size != cropRealSize);
+        cropRealSize = size;
+        if(newSize)
+            cropPanel->setImageRealSize(size);
         cropOverlay->setImageDrawRect(viewerWidget->imageRect());
         cropOverlay->setImageScale(viewerWidget->currentScale());
-        cropOverlay->setImageRealSize(viewerWidget->sourceSize());
+        if(newSize)
+            cropOverlay->setImageRealSize(size);
+        else
+            cropOverlay->update();
     }
 }
 
@@ -790,6 +802,7 @@ void MW::showCropPanel() {
         if(viewerWidget->isShowingVideo())
             videoEditTimer.start();
         // feed the panel current image info
+        cropRealSize = QSize();
         updateCropPanelData();
     }
 }

@@ -87,6 +87,7 @@ private:
     QHBoxLayout layout;
     QTimer windowGeometryChangeTimer;
     QTimer videoEditTimer; // Westcut: feeds playback position to the crop/trim panel
+    QSize cropRealSize;    // Westcut: size last given to the crop tool
     int currentDisplay;
 
     bool cropPanelActive, showInfoBarFullscreen, showInfoBarWindowed, maximized;

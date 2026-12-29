@@ -39,6 +39,10 @@ public:
     int volume();
     void setVolume(int vol);
     QSize videoSize() const;
+    // Westcut: scrubbing. Only one keyframe seek is in flight at a time; while
+    // it runs, newer requests replace each other, so mpv never builds a queue.
+    void seekCoalesced(double seconds);
+    void seekExactNow(double seconds);
 
 signals:
     void durationChanged(int value);
@@ -57,6 +61,11 @@ private slots:
 
 private:
     void handle_mpv_event(mpv_event *event);
+    void issuePendingSeek();
+    double pendingSeek = -1;
+    bool seekInFlight = false;
+    QTimer seekWatchdog;
+    QSize lastVideoSize;
     static void on_update(void *ctx);
 
     mpv_handle *mpv;

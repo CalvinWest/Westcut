@@ -22,6 +22,12 @@ MpvWidget::MpvWidget(QWidget *parent, Qt::WindowFlags f)
 
     this->setAttribute(Qt::WA_TransparentForMouseEvents, true);
 
+    seekWatchdog.setSingleShot(true);
+    connect(&seekWatchdog, &QTimer::timeout, this, [this]() {
+        seekInFlight = false;
+        issuePendingSeek();
+    });
+
     //mpv_set_option_string(mpv, "terminal", "yes");
     //mpv_set_option_string(mpv, "msg-level", "all=v");
     mpv_set_option_string(mpv, "vo", "libmpv");
@@ -125,13 +131,25 @@ void MpvWidget::handle_mpv_event(mpv_event *event) {
                 emit playbackFinished();
             }
         } else if(strcmp(prop->name, "video-params") == 0) {
-            emit videoSizeChanged(videoSize());
+            // observed without a value, so mpv reports this on every seek and
+            // resize too; only pass on real size changes
+            QSize size = videoSize();
+            if(size != lastVideoSize) {
+                lastVideoSize = size;
+                if(!size.isEmpty())
+                    emit videoSizeChanged(size);
+            }
         } else if(strcmp(prop->name, "pause") == 0) {
             int mode = *reinterpret_cast<int*>(prop->data);
             emit videoPaused(mode == 1);
         }
         break;
     }
+    case MPV_EVENT_PLAYBACK_RESTART:
+        // a seek finished: send the latest scrub position, if any
+        seekInFlight = false;
+        issuePendingSeek();
+        break;
     default: ;
         // Ignore uninteresting or unknown events.
     }
@@ -199,4 +217,25 @@ QSize MpvWidget::videoSize() const {
     if(rotate % 180 == 90)
         std::swap(w, h);
     return QSize(w, h);
+}
+
+void MpvWidget::seekCoalesced(double seconds) {
+    pendingSeek = seconds;
+    if(!seekInFlight)
+        issuePendingSeek();
+}
+
+void MpvWidget::issuePendingSeek() {
+    if(pendingSeek < 0)
+        return;
+    double target = pendingSeek;
+    pendingSeek = -1;
+    seekInFlight = true;
+    seekWatchdog.start(500); // in case mpv never reports the seek as done
+    command(QVariantList() << "seek" << target << "absolute+keyframes");
+}
+
+void MpvWidget::seekExactNow(double seconds) {
+    pendingSeek = -1; // drop any scrub position still waiting
+    command(QVariantList() << "seek" << seconds << "absolute+exact");
 }
